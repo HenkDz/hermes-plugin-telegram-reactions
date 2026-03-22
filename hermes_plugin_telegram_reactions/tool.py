@@ -10,6 +10,49 @@ import os
 
 import aiohttp
 
+# ── Emoji alias map ──────────────────────────────────────────────────────
+# Text aliases -> literal emoji, so the LLM can say "thumbsup" and it just
+# works.  The core Hermes code is untouched — all normalization lives here.
+
+_SET_REACTION_ALIASES: dict[str, str] = {
+    "+1": "👍",
+    "thumbsup": "👍",
+    "thumbs up": "👍",
+    "thumbs_up": "👍",
+    "thumbs-up": "👍",
+    "like": "👍",
+    "heart": "❤️",
+    ":heart:": "❤️",
+    "love": "❤️",
+    "fire": "🔥",
+    "flame": "🔥",
+    "thinking": "🤔",
+    "thinking face": "🤔",
+    "thinking_face": "🤔",
+    "mindblown": "🤯",
+    "mind blown": "🤯",
+    "mind_blown": "🤯",
+    "partying": "🥳",
+    "party": "🥳",
+    "party popper": "🎉",
+    "celebrate": "🎉",
+    "clap": "👏",
+    "applause": "👏",
+    "laugh": "😂",
+    "joy": "😂",
+    "rocket": "🚀",
+    "check": "✅",
+    "checkmark": "✅",
+    "warning": "⚠️",
+    "wow": "😮",
+}
+
+
+def _normalize_emoji(raw: str) -> str:
+    """Resolve text aliases to literal emoji; pass through real emoji as-is."""
+    stripped = raw.strip()
+    return _SET_REACTION_ALIASES.get(stripped.casefold(), stripped)
+
 
 SET_REACTION_SCHEMA = {
     "name": "set_reaction",
@@ -18,14 +61,18 @@ SET_REACTION_SCHEMA = {
         "Use naturally as a companion would -- thumbs up for agreement, "
         "fire for excitement, thinking for interesting questions, heart "
         "for appreciation. Prefer reacting alongside your response rather "
-        "than as a standalone turn."
+        "than as a standalone turn. Accepts literal emoji characters or "
+        'common aliases like "thumbsup", "heart", "fire", and "thinking".'
     ),
     "parameters": {
         "type": "object",
         "properties": {
             "emoji": {
                 "type": "string",
-                "description": "Single emoji to react with, e.g. thumbsup, heart, fire, thinking",
+                "description": (
+                    "Single emoji to react with (e.g. 👍, ❤️, 🔥, 🤔). "
+                    "Common aliases are also accepted."
+                ),
             },
         },
         "required": ["emoji"],
@@ -55,7 +102,7 @@ def _check_telegram() -> bool:
 
 def set_reaction(args: dict, **kwargs) -> str:
     """Set an emoji reaction on the current Telegram message."""
-    emoji = args.get("emoji", "").strip()
+    emoji = _normalize_emoji(args.get("emoji", ""))
     if not emoji:
         return json.dumps({"error": "No emoji provided"})
 

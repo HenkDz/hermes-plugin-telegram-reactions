@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hermes-plugin-telegram-reactions"
-version = "1.0.0"
+version = "1.1.0"
 description = "React to Telegram messages with emoji -- one tool call, zero ceremony"
 readme = "README.md"
 license = "MIT"
